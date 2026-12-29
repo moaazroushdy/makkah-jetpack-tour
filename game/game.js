@@ -58,12 +58,24 @@ const glassTex=tex(256,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);gr
   for(let y=0;y<h;y+=26)for(let x=0;x<w;x+=26)if(Math.random()>.25)g.fillRect(x+3,y+4,20,18);},2,5);
 const facadeTex=tex(256,512,(g,w,h)=>{g.fillStyle='#e8dcc4';g.fillRect(0,0,w,h);g.fillStyle='rgba(90,70,40,.8)';
   for(let y=12;y<h-20;y+=34)for(let x=12;x<w-16;x+=34){g.beginPath();g.arc(x+9,y+9,9,Math.PI,0);g.fillRect(x,y+9,18,16);g.fill();}},2,4);
-const clockTex=tex(512,512,(g,w,h)=>{g.fillStyle='#123a2a';g.fillRect(0,0,w,h);
+const clockCanvas=document.createElement('canvas');clockCanvas.width=clockCanvas.height=512;
+function drawClockFace(){const g=clockCanvas.getContext('2d');
+  const now=new Date(Date.now()+3*3600*1000); // Makkah UTC+3
+  const hh=now.getUTCHours()%12,mm=now.getUTCMinutes(),ss=now.getUTCSeconds();
+  g.fillStyle='#0d3325';g.fillRect(0,0,512,512);
+  const gr=g.createRadialGradient(256,256,40,256,256,250);gr.addColorStop(0,'#17573c');gr.addColorStop(1,'#08241a');
+  g.fillStyle=gr;g.beginPath();g.arc(256,256,248,0,7);g.fill();
   g.strokeStyle='#ffd77a';g.lineWidth=16;g.beginPath();g.arc(256,256,225,0,7);g.stroke();
   g.fillStyle='#ffd77a';for(let i=0;i<12;i++){const a=i/12*Math.PI*2;g.save();g.translate(256+Math.cos(a)*185,256+Math.sin(a)*185);g.rotate(a);g.fillRect(-8,-22,16,44);g.restore();}
-  g.strokeStyle='#fff3d0';g.lineCap='round';g.lineWidth=26;g.beginPath();g.moveTo(256,256);g.lineTo(256+95,256-70);g.stroke();
-  g.lineWidth=17;g.beginPath();g.moveTo(256,256);g.lineTo(256-30,256-165);g.stroke();
-  g.fillStyle='#ffd77a';g.beginPath();g.arc(256,256,26,0,7);g.fill();});
+  const hand=(ang,len,w,col)=>{g.strokeStyle=col;g.lineCap='round';g.lineWidth=w;g.beginPath();g.moveTo(256,256);
+    g.lineTo(256+Math.sin(ang)*len,256-Math.cos(ang)*len);g.stroke();};
+  hand((hh+mm/60)/12*Math.PI*2,118,28,'#fff3d0');
+  hand((mm+ss/60)/60*Math.PI*2,172,18,'#fff3d0');
+  hand(ss/60*Math.PI*2,195,7,'#ffd700');
+  g.fillStyle='#ffd77a';g.beginPath();g.arc(256,256,24,0,7);g.fill();}
+drawClockFace();
+const clockTex=new THREE.CanvasTexture(clockCanvas);clockTex.colorSpace=THREE.SRGBColorSpace;
+setInterval(()=>{drawClockFace();clockTex.needsUpdate=true;},1000);
 
 const M={
  marble:new THREE.MeshStandardMaterial({map:marbleTex,roughness:.32,metalness:.05}),
@@ -163,7 +175,7 @@ landmark('haram','الكعبة المشرفة والمسجد الحرام',0,0,3
  'أقدس مكان عند المسلمين وقبلتهم في الصلاة. حول الكعبة يطوف الحجاج والمعتمرون في المطاف، وشرقها المسعى بين الصفا والمروة. نشاهد من الخارج احترامًا لقدسية المكان.');
 
 // Abraj Al Bait clock tower SE adjacent
-{ const g=new THREE.Group();g.position.set(115,0,150);g.rotation.y=-.5;scene.add(g);
+{ const g=new THREE.Group();g.position.set(20,0,300);g.rotation.y=-.5;scene.add(g);
   box(120,60,90,M.facade,0,30,0,g);
   box(56,300,56,M.facade,0,210,0,g);
   const clockM=new THREE.MeshStandardMaterial({map:clockTex,emissive:0xffffff,emissiveMap:clockTex,emissiveIntensity:.35,roughness:.4});
@@ -174,10 +186,17 @@ landmark('haram','الكعبة المشرفة والمسجد الحرام',0,0,3
   cyl(3,9,80,M.gold,0,412,0,10,g);
   const cres=new THREE.Mesh(new THREE.TorusGeometry(11,2.2,10,28,4.2),M.gold);
   cres.position.set(0,462,0);cres.rotation.z=2.4;g.add(cres);
-  [[-85,20],[85,20],[-85,-55],[85,-55]].forEach(p=>box(44,190+Math.random()*70,44,M.glass,p[0],120,p[1],g));
+  [[-85,20],[85,20],[-85,-55],[85,-55],[-150,-10],[150,-10]].forEach((p,i)=>{
+    const h=[230,260,200,240,170,185][i];box(44,h,44,M.glass,p[0],h/2,p[1],g);
+    box(48,8,48,M.gold,p[0],h+4,p[1],g);});
+  // night light beams from crescent
+  window.__clockBeams=[];
+  [-0.5,0,0.5].forEach(a=>{const beam=new THREE.Mesh(new THREE.ConeGeometry(26,520,16,1,true),
+    new THREE.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+    beam.position.set(Math.sin(a)*130,700,Math.cos(a)*40);beam.rotation.z=a;g.add(beam);window.__clockBeams.push(beam);});
 }
-landmark('clock','أبراج البيت — برج الساعة',115,150,240,'جنوب شرق الحرم ملاصق ~0.3 كم',
- 'من أطول أبراج العالم، تعلوه ساعة ضخمة مضيئة وهلال ذهبي يطل على المسجد الحرام من جهة الجنوب الشرقي.');
+landmark('clock','أبراج البيت — برج الساعة',20,300,260,'جنوب الحرم ملاصق ~0.4 كم (اتجاه 177°)',
+ 'مجمع من سبعة أبراج جنوب المسجد الحرام، أعلاها برج الساعة (601م) بأربع واجهات ساعة مضيئة تعمل بتوقيت مكة الحقيقي في اللعبة، يعلوها هلال ذهبي وأشعة نور ليلًا.');
 
 // Jabal Omar towers west + Ajyad hotels SE + city blocks
 function towers(cx,cz,n,spread,hMin,hMax,mat){for(let i=0;i<n;i++){
@@ -186,39 +205,39 @@ function towers(cx,cz,n,spread,hMin,hMax,mat){for(let i=0;i<n;i++){
   const h=hMin+Math.random()*(hMax-hMin);
   const t=box(26+Math.random()*22,h,26+Math.random()*22,mat||(Math.random()>.5?M.glass:M.facade),x,h/2,z);
   t.rotation.y=Math.random()*.6;}}
-towers(-300,40,16,240,90,210,M.glass);       // Jabal Omar west
-towers(300,330,18,300,60,150);               // Ajyad SE
+towers(-330,150,16,240,90,210,M.glass);      // Jabal Omar WSW (bearing 247°)
+towers(223,324,18,280,60,150);               // Ajyad SE (146°)
 towers(-60,-520,60,900,25,85);               // north city
 towers(520,-260,46,700,25,80);               // NE city
 towers(-560,300,40,650,25,75);               // SW/Kudai side
 towers(420,620,36,700,22,70);                // south city
-landmark('omar','جبل عمر',-300,40,240,'غرب الحرم ~0.5 كم',
+landmark('omar','جبل عمر',-322,140,240,'غرب جنوب غرب الحرم ~0.7 كم (247°)',
  'حي غرب المسجد الحرام تحول إلى أبراج فنادق ضخمة تستقبل ضيوف الرحمن على بعد خطوات من الحرم.');
-landmark('ajyad','أجياد',300,330,240,'جنوب شرق الحرم ~0.8 كم',
+landmark('ajyad','أجياد',223,324,240,'جنوب شرق الحرم ~0.9 كم (146°)',
  'حي تاريخي جنوب شرق الحرم، فيه فنادق وخدمات للحجاج والمعتمرين وقريب من أبراج البيت.');
 
 // Jabal Abu Qubays east
-mountain(330,-90,190,120,41);
-landmark('qubays','جبل أبي قبيس',330,-90,230,'شرق الحرم ~0.5 كم',
+mountain(320,95,190,120,41);
+landmark('qubays','جبل أبي قبيس',320,89,230,'شرق الحرم مائل للجنوب ~0.6 كم (106°)',
  'جبل شرق المسجد الحرام، من أقدم جبال مكة في الروايات، يطل على الكعبة والحرم.');
 
 // Jannat al-Mualla + Masjid al-Jinn north
-{ box(150,3,95,M.stone,40,2,-330);
-  for(let i=0;i<90;i++)box(3,5+Math.random()*4,1.4,M.white,-25+Math.random()*130,5,-368+Math.random()*76);
-  box(36,22,36,M.white,150,11,-300); cyl(2.4,3.4,52,M.white,172,26,-322,9);
+{ box(150,3,95,M.stone,70,2,-540);
+  for(let i=0;i<90;i++)box(3,5+Math.random()*4,1.4,M.white,5+Math.random()*130,5,-578+Math.random()*76);
+  box(36,22,36,M.white,190,11,-500); cyl(2.4,3.4,52,M.white,212,26,-522,9);
   const d=new THREE.Mesh(new THREE.SphereGeometry(17,18,12,0,Math.PI*2,0,Math.PI/2),
-    new THREE.MeshStandardMaterial({color:0x1d5c43,roughness:.45}));d.position.set(150,22,-300);d.castShadow=true;scene.add(d);}
-landmark('mualla','جنة المعلاة ومسجد الجن',70,-320,220,'شمال الحرم ~1–2 كم',
+    new THREE.MeshStandardMaterial({color:0x1d5c43,roughness:.45}));d.position.set(190,22,-500);d.castShadow=true;scene.add(d);}
+landmark('mualla','جنة المعلاة',102,-529,230,'شمال الحرم ~1.6 كم (11°)',
  'مقبرة مكة التاريخية شمال الحرم، دُفن فيها كثير من أهل مكة ومنهم السيدة خديجة رضي الله عنها، وبجوارها مسجد الجن.');
 
 // Jabal al-Nour / Ghar Hira NE
-mountain(760,-680,300,250,77);
-{ const cave=box(16,20,10,new THREE.MeshStandardMaterial({color:0x241a10,roughness:1}),655,150,-590);
+mountain(700,-760,300,250,77);
+{ const cave=box(16,20,10,new THREE.MeshStandardMaterial({color:0x241a10,roughness:1}),640,150,-690);
   cave.rotation.y=.8;
   const beacon=new THREE.Mesh(new THREE.SphereGeometry(4,12,10),
     new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffdf8a,emissiveIntensity:2.2}));
-  beacon.position.set(655,168,-590);scene.add(beacon);}
-landmark('nour','جبل النور — غار حراء',720,-640,330,'شمال شرق ~4–5.4 كم',
+  beacon.position.set(640,168,-690);scene.add(beacon);}
+landmark('nour','جبل النور — غار حراء',660,-717,330,'شمال شرق ~5.4 كم (43°)',
  'في غار حراء بأعلى الجبل نزل الوحي أول مرة. كان النبي ﷺ يتعبد فيه قبل البعثة. الصعود الحقيقي درج طويل، ونحن نشاهد من الجو.');
 
 // Mina: tent city + Jamarat + Masjid al-Khayf east
@@ -227,54 +246,74 @@ landmark('nour','جبل النور — غار حراء',720,-640,330,'شمال �
   const tents=new THREE.InstancedMesh(tentGeo,tentM,420);
   const mtx=new THREE.Matrix4();let ti=0;
   for(let r=0;r<15&&ti<420;r++)for(let c=0;c<28&&ti<420;c++){
-    mtx.makeRotationY(Math.PI/4);mtx.setPosition(880+c*24,4.5,40+r*24);tents.setMatrixAt(ti++,mtx);}
+    mtx.makeRotationY(Math.PI/4);mtx.setPosition(650+c*24,4.5,-150+r*24);tents.setMatrixAt(ti++,mtx);}
   tents.castShadow=tents.receiveShadow=true;scene.add(tents);
   // Jamarat bridge
-  box(190,10,44,M.stone,1010,34,430);
-  for(let i=0;i<7;i++)cyl(4,4,34,M.stone,930+i*27,17,430,8);
-  [-55,0,55].forEach(dx=>cyl(6,8,30,M.stone,1010+dx,58,430,10));
+  box(190,10,44,M.stone,760,34,250);
+  for(let i=0;i<7;i++)cyl(4,4,34,M.stone,680+i*27,17,250,8);
+  [-55,0,55].forEach(dx=>cyl(6,8,30,M.stone,760+dx,58,250,10));
   // Masjid al-Khayf
-  box(90,26,60,M.white,900,13,470);cyl(3,4.5,74,M.white,852,37,470,9);cyl(3,4.5,74,M.white,948,37,470,9);}
-landmark('mina','منى — مدينة الخيام والجمرات',1010,300,420,'شرق ~4.8–7 كم',
+  box(90,26,60,M.white,1102,13,162);cyl(3,4.5,74,M.white,1054,37,162,9);cyl(3,4.5,74,M.white,1150,37,162,9);}
+landmark('mina','منى — مدينة الخيام والجمرات',922,36,420,'شرق الحرم ~4.8 كم (92°)',
  'وادي منى شرق مكة: آلاف الخيام البيضاء، وجسر الجمرات، ومسجد الخيف. يقيم فيها الحجاج أيام التشريق.');
 
 // Muzdalifah open plain + Mash'ar al-Haram
-{ const plain=cyl(300,320,3,new THREE.MeshStandardMaterial({color:0xcdb488,roughness:1}),1520,1.5,380,40);
-  box(80,24,55,M.white,1520,12,380);cyl(3,4.5,66,M.white,1472,33,380,9);
-  for(let i=0;i<40;i++)palm(1300+Math.random()*440,180+Math.random()*400);}
-landmark('muzdalifah','مزدلفة — المشعر الحرام',1520,380,420,'شرق جنوب شرق ~9.8–12 كم',
+{ const plain=cyl(300,320,3,new THREE.MeshStandardMaterial({color:0xcdb488,roughness:1}),1199,1.5,542,40);
+  box(80,24,55,M.white,1199,12,542);cyl(3,4.5,66,M.white,1151,33,542,9);
+  for(let i=0;i<40;i++)palm(980+Math.random()*440,340+Math.random()*400);}
+landmark('muzdalifah','مزدلفة — المشعر الحرام',1199,542,420,'شرق جنوب شرق ~9.8 كم (114°)',
  'سهل مفتوح بين منى وعرفات يبيت فيه الحجاج ليلة النحر ويجمعون الحصى، وفيه مسجد المشعر الحرام.');
 
 // Arafat plain + Jabal al-Rahmah + Namirah
-mountain(2180,560,210,105,99);
-{ cyl(2.2,3,34,M.white,2180,122,560,9);
-  const plain=cyl(430,460,3,new THREE.MeshStandardMaterial({color:0xd6c096,roughness:1}),2050,1.5,660,44);
-  box(110,26,70,M.white,1880,13,760);cyl(3.4,5,84,M.white,1818,42,760,9);cyl(3.4,5,84,M.white,1942,42,760,9);
-  for(let i=0;i<70;i++)palm(1720+Math.random()*680,420+Math.random()*480);}
-landmark('arafat','عرفات — جبل الرحمة ومسجد نمرة',2050,640,520,'شرق جنوب شرق ~18–21 كم',
+mountain(1750,650,210,105,99);
+{ cyl(2.2,3,34,M.white,1750,122,650,9);
+  const plain=cyl(430,460,3,new THREE.MeshStandardMaterial({color:0xd6c096,roughness:1}),1617,1.5,747,44);
+  box(110,26,70,M.white,1568,13,770);cyl(3.4,5,84,M.white,1506,42,770,9);cyl(3.4,5,84,M.white,1630,42,770,9);
+  for(let i=0;i<70;i++)palm(1300+Math.random()*680,480+Math.random()*520);}
+landmark('arafat','عرفات — جبل الرحمة',1617,747,520,'شرق جنوب شرق ~18 كم (115°)',
  'سهل عرفات، قلب الحج: الوقوف بعرفة يوم 9 ذي الحجة. جبل الرحمة بصخرته وعموده الأبيض، ومسجد نمرة في طرفه الغربي.');
 
 // Jabal Thawr south
-mountain(-90,830,320,270,55);
-{ const cave=box(15,18,10,new THREE.MeshStandardMaterial({color:0x241a10,roughness:1}),-30,150,720);cave.rotation.y=-.4;}
-landmark('thawr','جبل ثور — غار ثور',-70,790,360,'جنوب ~4–5.9 كم',
+mountain(480,920,320,270,55);
+{ const cave=box(15,18,10,new THREE.MeshStandardMaterial({color:0x241a10,roughness:1}),420,150,820);cave.rotation.y=-.4;}
+landmark('thawr','جبل ثور — غار ثور',452,887,360,'جنوب جنوب شرق ~5.6 كم (153°)',
  'في غار ثور جنوب مكة مكث النبي ﷺ وأبو بكر رضي الله عنه ثلاث ليالٍ في بداية الهجرة إلى المدينة.');
 
 // Masjid Aisha / Taneem NW
-{ box(85,28,65,M.white,-760,14,-720);cyl(3.4,5,92,M.white,-812,46,-720,9);cyl(3.4,5,92,M.white,-708,46,-720,9);
+{ box(85,28,65,M.white,-467,14,-893);cyl(3.4,5,92,M.white,-519,46,-893,9);cyl(3.4,5,92,M.white,-415,46,-893,9);
   const d=new THREE.Mesh(new THREE.SphereGeometry(30,20,12,0,Math.PI*2,0,Math.PI/2),
-    new THREE.MeshStandardMaterial({color:0x1d5c43,roughness:.45}));d.position.set(-760,28,-720);d.castShadow=true;scene.add(d);
-  towers(-760,-560,20,420,20,60);}
-landmark('taneem','مسجد عائشة — التنعيم',-760,-720,300,'شمال غرب ~7–8 كم',
+    new THREE.MeshStandardMaterial({color:0x1d5c43,roughness:.45}));d.position.set(-467,28,-893);d.castShadow=true;scene.add(d);
+  towers(-467,-720,20,420,20,60);}
+landmark('taneem','مسجد عائشة — التنعيم',-467,-893,300,'شمال شمال غرب ~5.8 كم (332°)',
  'أقرب نقطة خارج حدود الحرم من جهة المدينة، يحرم منها أهل مكة لعمرة جديدة، ويسمى مسجد عائشة رضي الله عنها.');
 
 // Kudai SW
-towers(-460,470,22,360,30,90);
-landmark('kudai','كدي',-460,470,280,'جنوب غرب ~3 كم',
+towers(-446,699,22,360,30,90);
+landmark('kudai','كدي',-446,699,280,'جنوب غرب ~3.9 كم (213°)',
  'حي جنوب غرب الحرم فيه محطات وخدمات نقل للحجاج والمعتمرين ومواقف حافلات.');
 
+
+// extra famous shrines at verified bearings
+function smallMosque(x,z,s=1){box(54*s,20*s,40*s,M.white,x,10*s,z);
+  cyl(2.6*s,3.8*s,58*s,M.white,x-34*s,29*s,z,9);
+  const d=new THREE.Mesh(new THREE.SphereGeometry(19*s,18,12,0,Math.PI*2,0,Math.PI/2),
+    new THREE.MeshStandardMaterial({color:0x1d5c43,roughness:.45}));
+  d.position.set(x,20*s,z);d.castShadow=true;scene.add(d);}
+smallMosque(72,-451,.8);
+landmark('jinn','مسجد الجن',72,-451,180,'شمال الحرم ~1.2 كم (9°)',
+ 'مسجد تاريخي شمال الحرم قرب جنة المعلاة، يرتبط في الروايات ببيعة الجن، ومن المزارات المعروفة في مكة.');
+landmark('khayf','مسجد الخيف — منى',1102,162,240,'شرق ~7 كم (98°)',
+ 'مسجد في سفح جبل بمنى، صلى فيه النبي ﷺ، ويقيم الحجاج حوله أيام التشريق.');
+landmark('namirah','مسجد نمرة — عرفات',1568,770,260,'شرق جنوب شرق ~17.3 كم (116°)',
+ 'مسجد في الطرف الغربي لعرفات، تقام فيه خطبة وصلاة يوم عرفة، وجزء منه خارج حدود عرفة.');
+{ cyl(26,30,6,M.stone,-408,3,293,24);
+  const well=cyl(9,9,10,M.white,-408,8,293,18);
+  const water=cyl(7.5,7.5,1.5,new THREE.MeshStandardMaterial({color:0x2e7fb8,roughness:.15,metalness:.3}),-408,13.5,293,18); }
+landmark('birtuwa','بئر طوى',-408,293,200,'جنوب غرب ~1.4 كم (234°)',
+ 'بئر تاريخية في حي جرول غرب مكة، من المواضع المعروفة في سيرة النبي ﷺ عند دخوله مكة.');
+
 // ---------- glowing route + orbs ----------
-const routePts=['taneem','mualla','nour','mina','muzdalifah','arafat','thawr','kudai','omar','haram','clock','ajyad','qubays']
+const routePts=['taneem','mualla','jinn','nour','mina','khayf','muzdalifah','namirah','arafat','thawr','kudai','birtuwa','omar','haram','clock','ajyad','qubays']
   .map(id=>{const L=LANDMARKS.find(l=>l.id===id);return new THREE.Vector3(L.x,95,L.z);});
 const curve=new THREE.CatmullRomCurve3(routePts,true,'catmullrom',.35);
 { const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,360,1.5,8,true),
@@ -368,13 +407,6 @@ addEventListener('pointerup',()=>drag=null);
 addEventListener('pointermove',e=>{if(!drag)return;
   S.yaw-=(e.clientX-drag.x)*.005;S.pitch=THREE.MathUtils.clamp(S.pitch-(e.clientY-drag.y)*.004,-.9,.7);
   drag={x:e.clientX,y:e.clientY};});
-document.querySelectorAll('#touch button[data-k]').forEach(b=>{
-  const k=b.dataset.k;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;});
-  b.addEventListener('pointerup',()=>keys[k]=false);
-  b.addEventListener('pointerleave',()=>keys[k]=false);});
-document.getElementById('tMode').onclick=toggleMode;
-document.getElementById('tTime').onclick=cycleTime;
 document.getElementById('startBtn').onclick=()=>{S.started=true;
   document.getElementById('start').style.display='none';toast('🕋 ابدأ بجمع كرات النور على المسار');};
 
@@ -427,10 +459,283 @@ function updateInfo(){let near=null,nd=1e9;
     $('infoTitle').textContent=near.name;$('infoBody').textContent=near.info;
     $('infoDist').textContent='📍 '+near.real+' · من الحرم';
     $('infoCard').classList.remove('hidden');
-    if(!near.visited){near.visited=true;addFaith(6);S.score+=250;renderQuest();
+    if(!near.visited){near.visited=true;addFaith(6);S.score+=250;V2.coins+=50;addXP(60);syncV2HUD();renderQuest();
       toast('✅ زرت: '+near.name.split('—')[0]+'  🤍 +6 إيمان');
       if(LANDMARKS.every(l=>l.visited)){addFaith(15);toast('🏆 زرت كل معالم مكة! نورك اكتمل 🤍');}}}
   else if(!near&&currentInfo){currentInfo=null;$('infoCard').classList.add('hidden');}}
+
+
+// ===== V2: rewards, chests, story, missions, progression (addictive loop) =====
+const SAVE_KEY='makkah-nur-v2';
+const V2={coins:0,keys:0,level:1,xp:0,chestsOpened:0,collected:0,nearMiss:0,
+  magnetT:0,speedT:0,shieldT:0,haloSkin:0,trail:0,chapter:0,missionDone:{},
+  unlocked:['هالة بيضاء'],best:0};
+try{Object.assign(V2,JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));}catch(e){}
+function saveV2(){V2.best=Math.max(V2.best,S.score);
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(V2));}catch(e){}}
+const HALO_SKINS=[0xffffff,0xffd700,0x7be4ff,0xff9de2,0x9dffb0];
+function applyHaloSkin(){haloRing.material.color.set(HALO_SKINS[V2.haloSkin%HALO_SKINS.length]);
+  haloGlow.material.color.set(HALO_SKINS[V2.haloSkin%HALO_SKINS.length]);
+  haloLight.color.set(HALO_SKINS[V2.haloSkin%HALO_SKINS.length]);}
+applyHaloSkin();
+function addXP(n){V2.xp+=n;const need=V2.level*120;
+  if(V2.xp>=need){V2.xp-=need;V2.level++;addFaith(5);
+    toast('⬆️ مستوى '+V2.level+'! هالتك تتوهج أكثر 🤍');}
+  $('xpFill').style.width=Math.min(100,V2.xp/need*100)+'%';
+  $('levelNum').textContent=V2.level;}
+function syncV2HUD(){$('coins').textContent=V2.coins;$('keys').textContent=V2.keys;
+  $('levelNum').textContent=V2.level;
+  $('chapterPill').textContent='📖 الفصل '+(V2.chapter+1)+'/5';}
+
+// treasure chests along route — Subway-style mystery boxes
+const chests=[];
+{ const chestBody=new THREE.BoxGeometry(13,9,10),lidGeo=new THREE.BoxGeometry(13.6,4,10.6);
+  const wood=new THREE.MeshStandardMaterial({color:0x7a4a1e,roughness:.7});
+  for(let i=0;i<14;i++){const t=(i+.5)/14,p=curve.getPointAt(t);p.y+=6;
+    const g=new THREE.Group();g.position.copy(p);
+    const b=new THREE.Mesh(chestBody,wood);b.castShadow=true;g.add(b);
+    const lid=new THREE.Mesh(lidGeo,M.gold);lid.position.y=6;lid.castShadow=true;g.add(lid);
+    const gem=new THREE.Mesh(new THREE.OctahedronGeometry(3),
+      new THREE.MeshStandardMaterial({color:0x7be4ff,emissive:0x2299cc,emissiveIntensity:2}));
+    gem.position.y=11;g.add(gem);
+    const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xffd77a,transparent:true,opacity:.85,depthWrite:false}));
+    glow.scale.set(44,44,1);g.add(glow);scene.add(g);
+    chests.push({g,lid,gem,opened:false,anim:0,phase:i});}}
+const PRIZES=[
+ {n:'🧲 مغناطيس النور 20 ثانية',f:()=>V2.magnetT=20},
+ {n:'⚡ سرعة النور 15 ثانية',f:()=>V2.speedT=15},
+ {n:'🛡️ درع الهالة 20 ثانية',f:()=>V2.shieldT=20},
+ {n:'🗝️ مفتاح ذهبي',f:()=>V2.keys++},
+ {n:'🤍 +10 نور إيمان',f:()=>addFaith(10)},
+ {n:'🪙 +150 عملة نور',f:()=>V2.coins+=150},
+ {n:'🎨 لون هالة جديد!',f:()=>{V2.haloSkin=(V2.haloSkin+1)%HALO_SKINS.length;applyHaloSkin();
+   V2.unlocked.push('هالة ملونة '+V2.haloSkin);}},
+ {n:'✨ أثر جيت باك نجمي',f:()=>{V2.trail=1;V2.unlocked.push('أثر نجمي');}},
+ {n:'⭐ +500 نقطة',f:()=>S.score+=500}];
+function openChest(c){c.opened=true;c.anim=1;V2.chestsOpened++;
+  const prize=PRIZES[Math.floor(Math.random()*PRIZES.length)];prize.f();
+  addXP(40);toast('🎁 صندوق كنز: '+prize.n);syncV2HUD();saveV2();}
+
+// story chapters — respectful narrative
+const CHAPTERS=[
+ {t:'الفصل ١: بداية النور',body:'أنت مرشد شاب من أهل مكة. انطفأت أنوار المعالم في ليلة غائمة، ومهمتك جمع كرات النور على المسار المضيء لإعادة إضاءتها ومساعدة الزوار.',
+  goal:'اجمع 30 كرة نور',check:()=>V2.collected>=30},
+ {t:'الفصل ٢: جبل النور',body:'يروي لك شيخ من أهل الحجون قصص المعالم الشمالية. زُر جنة المعلاة ومسجد الجن ثم اصعد نحو جبل النور حيث بدأ الوحي.',
+  goal:'زُر المعلاة ومسجد الجن وجبل النور',
+  check:()=>['mualla','jinn','nour'].every(id=>LANDMARKS.find(l=>l.id===id).visited)},
+ {t:'الفصل ٣: صناديق الكنز',body:'ترك الحجاج القدامى صناديق هدايا على الطريق للمرشدين الصالحين. افتح ثلاثة صناديق واكسب الجوائز والمفاتيح.',
+  goal:'افتح 3 صناديق كنز',check:()=>V2.chestsOpened>=3},
+ {t:'الفصل ٤: المشاعر المقدسة',body:'سافر شرقًا كما يسافر الحجاج: منى ثم مزدلفة ثم عرفات. أعد النور إلى المشاعر كلها بالترتيب.',
+  goal:'زُر منى ومزدلفة وعرفات',
+  check:()=>['mina','muzdalifah','arafat'].every(id=>LANDMARKS.find(l=>l.id===id).visited)},
+ {t:'الفصل ٥: اكتمال الهالة',body:'بقي أن تزور كل معالم مكة ومزاراتها المشهورة، حتى تكتمل هالتك البيضاء وتصبح مرشد النور الأول.',
+  goal:'زُر كل المعالم واجعل إيمانك 80+',
+  check:()=>LANDMARKS.every(l=>l.visited)&&S.faith>=80}];
+let storyShown=-1;
+function showChapter(i){const c=CHAPTERS[i];if(!c)return;
+  $('storyTitle').textContent=c.t;$('storyBody').textContent=c.body;
+  $('storyGoal').textContent='🎯 '+c.goal;
+  $('storyCard').classList.remove('hidden');storyShown=i;}
+$('storyBtn').onclick=()=>$('storyCard').classList.add('hidden');
+function chapterTick(){if(V2.chapter>=CHAPTERS.length)return;
+  if(storyShown<V2.chapter&&S.started)showChapter(V2.chapter);
+  if(CHAPTERS[V2.chapter].check()){V2.chapter++;addXP(150);V2.coins+=200;
+    if(V2.chapter>=CHAPTERS.length)toast('🏆 أكملت القصة! أنت مرشد النور 🤍🕋');
+    else toast('📖 فصل جديد: '+CHAPTERS[V2.chapter].t);
+    syncV2HUD();saveV2();}}
+
+// daily missions (seeded by date)
+const MISSION_POOL=[
+ {id:'collect50',t:'اجمع 50 كرة نور',check:()=>V2.collected>=50,reward:100},
+ {id:'chest2',t:'افتح صندوقين',check:()=>V2.chestsOpened>=2,reward:120},
+ {id:'visit5',t:'زُر 5 معالم',check:()=>LANDMARKS.filter(l=>l.visited).length>=5,reward:150},
+ {id:'combo5',t:'اصنع كومبو x5',check:()=>S.combo>=5,reward:100},
+ {id:'faith50',t:'اجعل إيمانك 50+',check:()=>S.faith>=50,reward:130},
+ {id:'nearmiss3',t:'3 مرات مرور قريب',check:()=>V2.nearMiss>=3,reward:110}];
+const daySeed=Math.floor(Date.now()/86400000);
+const MISSIONS=[0,1,2].map(i=>MISSION_POOL[(daySeed+i*2)%MISSION_POOL.length]);
+function renderMissions(){$('missions').innerHTML='<b>🎯 مهام اليوم</b><br>'+MISSIONS.map(m=>
+  `<span class="${V2.missionDone[m.id+daySeed]?'done':''}">${V2.missionDone[m.id+daySeed]?'✅':'⬜'} ${m.t} (+${m.reward}🪙)</span>`).join('<br>');}
+function missionTick(){MISSIONS.forEach(m=>{const k=m.id+daySeed;
+  if(!V2.missionDone[k]&&m.check()){V2.missionDone[k]=true;V2.coins+=m.reward;
+    toast('🎯 مهمة يومية: '+m.t+' +'+m.reward+'🪙');renderMissions();syncV2HUD();saveV2();}});}
+
+// jetpack star trail
+const trailSprites=[];
+for(let i=0;i<26;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({
+  map:glowTex(),color:0xffe9a8,transparent:true,opacity:0,depthWrite:false}));
+  sp.scale.set(9,9,1);scene.add(sp);trailSprites.push({sp,life:0});}
+let trailIdx=0,trailT=0;
+
+// flight state (airplane-like)
+S.throttle=.45;S.roll=0;S.boost=false;
+const joy={x:0,y:0,active:false};
+
+function v2tick(dt){
+  // timers
+  V2.magnetT=Math.max(0,V2.magnetT-dt);V2.speedT=Math.max(0,V2.speedT-dt);
+  V2.shieldT=Math.max(0,V2.shieldT-dt);
+  // magnet pulls orbs
+  if(V2.magnetT>0)orbs.forEach(o=>{if(o.taken)return;
+    const d=o.m.position.distanceTo(S.pos);
+    if(d<150&&d>4)o.m.position.lerp(S.pos,dt*3.2);});
+  // chests bob/open
+  chests.forEach(c=>{if(c.opened){if(c.anim>0){c.anim-=dt*1.4;
+      c.lid.rotation.x=-Math.max(0,1-c.anim)*1.9;c.lid.position.y=6+Math.max(0,1-c.anim)*4;
+      c.gem.position.y=11+Math.max(0,1-c.anim)*16;c.gem.rotation.y+=dt*6;}return;}
+    c.g.position.y+=Math.sin(elapsed*2.6+c.phase)*dt*4;c.g.rotation.y+=dt*.9;
+    c.gem.rotation.y+=dt*3;
+    if(c.g.position.distanceToSquared(S.pos)<34*34)openChest(c);});
+  // near-miss bonus: pass close to orb without collecting
+  orbs.forEach(o=>{if(o.taken||o.nearDone)return;
+    const d2=o.m.position.distanceToSquared(S.pos);
+    if(d2>30*30&&d2<52*52&&S.vel.length()>90){o.nearDone=true;V2.nearMiss++;
+      S.score+=25*S.combo;toast('💨 مرور قريب! +'+25*S.combo);}});
+  // star trail
+  trailT-=dt;
+  if(V2.trail&&trailT<=0&&S.vel.length()>30){trailT=.05;
+    const t=trailSprites[trailIdx++%trailSprites.length];
+    t.sp.position.copy(S.pos);t.sp.position.y-=9;t.life=1;}
+  trailSprites.forEach(t=>{if(t.life>0){t.life-=dt*1.1;
+    t.sp.material.opacity=Math.max(0,t.life)*.85;}});
+  // clock beams at night
+  const beamO=S.timeIdx===2?.34:S.timeIdx===1?.14:0;
+  (window.__clockBeams||[]).forEach(b=>b.material.opacity=beamO);
+  chapterTick();missionTick();gddTick(dt);
+  if(Math.floor(elapsed*2)!==v2tick._s){v2tick._s=Math.floor(elapsed*2);saveV2();}
+}
+syncV2HUD();renderMissions();addXP(0);
+
+
+
+// ===== GDD merge: energy/food, obstacles, crowd, sea, photo, customization =====
+V2.energy=V2.energy??80;V2.distance=V2.distance||0;V2.x2T=0;V2.thirstPause=0;V2.charStyle=V2.charStyle||0;
+const FOODS=[];
+{ const kinds=[
+  {id:'dates',emoji:'🌴',color:0x8a4a1e,fn:()=>{V2.energy=Math.min(100,V2.energy+10);return '🌴 تمر +10 طاقة';}},
+  {id:'zamzam',emoji:'💧',color:0x2e9fd8,fn:()=>{V2.energy=100;return '💧 ماء زمزم — طاقة كاملة';}},
+  {id:'milk',emoji:'🥛',color:0xffffff,fn:()=>{V2.thirstPause=25;V2.energy=Math.min(100,V2.energy+6);return '🥛 لبن — توقف العطش';}},
+  {id:'honey',emoji:'🍯',color:0xffb300,fn:()=>{V2.speedT=5;return '🍯 عسل — تيربو 5 ثوانٍ';}},
+  {id:'x2',emoji:'✖️',color:0xff5da2,fn:()=>{V2.x2T=20;return '✖️2 مضاعف النقاط';}},
+  {id:'umbrella',emoji:'☂️',color:0x7be495,fn:()=>{V2.shieldT=20;return '☂️ مظلة درع النور';}}];
+  for(let i=0;i<42;i++){const kind=kinds[i%kinds.length];
+    const p=curve.getPointAt((i+.35)/42);p.y+=((i%3)-1)*22;
+    const m=new THREE.Mesh(new THREE.SphereGeometry(4.4,14,12),
+      new THREE.MeshStandardMaterial({color:kind.color,emissive:kind.color,emissiveIntensity:.55,roughness:.35}));
+    m.position.copy(p);scene.add(m);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(7,.7,8,28),
+      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8}));
+    ring.position.copy(p);scene.add(ring);
+    FOODS.push({m,ring,kind,taken:false,baseY:p.y});}}
+// obstacles: pigeon flocks, cranes, dust devils
+const OBSTACLES=[];
+{ const birdM=new THREE.MeshStandardMaterial({color:0xdfe6ee,roughness:.8});
+  for(let f=0;f<7;f++){const g=new THREE.Group();const p=curve.getPointAt(f/7+.06);
+    g.position.copy(p);scene.add(g);
+    for(let i=0;i<9;i++){const b=new THREE.Mesh(new THREE.ConeGeometry(2.2,7,8),birdM);
+      b.rotation.z=Math.PI/2;b.position.set((Math.random()-.5)*36,(Math.random()-.5)*16,(Math.random()-.5)*36);g.add(b);}
+    OBSTACLES.push({g,type:'pigeons',phase:f*1.7,base:p.clone()});}
+  const craneM=new THREE.MeshStandardMaterial({color:0xf5b921,roughness:.6,metalness:.4});
+  [[-420,260],[360,470],[-180,-430]].forEach(p=>{const g=new THREE.Group();g.position.set(p[0],0,p[1]);scene.add(g);
+    box(4,190,4,craneM,0,95,0,g);box(120,4,4,craneM,40,188,0,g);box(4,60,4,craneM,92,158,0,g);
+    OBSTACLES.push({g,type:'crane',phase:Math.random()*7,base:g.position.clone()});});
+  for(let i=0;i<5;i++){const p=curve.getPointAt(i/5+.13);
+    const dust=new THREE.Mesh(new THREE.ConeGeometry(20,90,14,1,true),
+      new THREE.MeshBasicMaterial({color:0xd9bd8d,transparent:true,opacity:.32,depthWrite:false}));
+    dust.position.set(p.x+50,60,p.z+40);scene.add(dust);
+    OBSTACLES.push({g:dust,type:'dust',phase:i*2.1,base:dust.position.clone()});}}
+// crowd: tawaf ring counterclockwise (outside player route) + plaza figures
+const crowd=new THREE.Group();scene.add(crowd);
+{ const bodyGeo=new THREE.CapsuleGeometry(1.7,4.6,4,8);
+  const cols=[0xf8f6f0,0x2b3444,0x7a4a6e,0x1d7a5c,0xc98d5f,0x4a6ea8];
+  for(let ring=0;ring<3;ring++){const n=90-ring*18,r=104+ring*17;
+    const inst=new THREE.InstancedMesh(bodyGeo,new THREE.MeshStandardMaterial({roughness:.85}),n);
+    const mtx=new THREE.Matrix4(),col=new THREE.Color();
+    for(let i=0;i<n;i++){const a=i/n*Math.PI*2+ring;
+      mtx.makeTranslation(Math.cos(a)*r,11,Math.sin(a)*r);inst.setMatrixAt(i,mtx);
+      inst.setColorAt(i,col.set(cols[(i+ring)%cols.length]));}
+    inst.userData={r,speed:.028+ring*.006};crowd.add(inst);}
+  // volunteers/cleaners/water distributors around plaza (static, varied)
+  for(let i=0;i<70;i++){const a=Math.random()*Math.PI*2,r=250+Math.random()*120;
+    const m=new THREE.Mesh(bodyGeo,new THREE.MeshStandardMaterial({color:cols[i%cols.length],roughness:.85}));
+    m.position.set(Math.cos(a)*r,11,Math.sin(a)*r);
+    if(i%11===0)m.scale.set(1,.62,1); // child
+    crowd.add(m);}}
+// Red Sea + Corniche west (GDD map end)
+{ const sea=new THREE.Mesh(new THREE.PlaneGeometry(1500,4200),
+    new THREE.MeshStandardMaterial({color:0x1466a8,roughness:.15,metalness:.35}));
+  sea.rotation.x=-Math.PI/2;sea.position.set(-2050,1.2,0);scene.add(sea);
+  const corniche=new THREE.Mesh(new THREE.PlaneGeometry(90,4200),M.marble);
+  corniche.rotation.x=-Math.PI/2;corniche.position.set(-1280,2,0);corniche.receiveShadow=true;scene.add(corniche);
+  for(let i=0;i<46;i++)palm(-1240,-1900+i*84);}
+landmark('sea','البحر الأحمر — الكورنيش',-1500,0,520,'غرب مكة ~70 كم (مضغوطة للعب)',
+ 'نهاية رحلة النور غربًا: ساحل البحر الأحمر وكورنيش جدة، بوابة الحجاج البحرية عبر التاريخ.');
+renderQuest();
+// floating score numbers (juice)
+function floatNum(txt){const d=document.createElement('div');d.className='floatNum';d.textContent=txt;
+  d.style.left=(44+Math.random()*12)+'%';d.style.top='42%';$('hud').appendChild(d);
+  setTimeout(()=>d.remove(),1300);}
+// gentle rest ending (no violent game over)
+let resting=false;
+function restCard(){$('restCard').classList.remove('hidden');resting=true;}
+$('restBtn').onclick=()=>{V2.energy=80;resting=false;$('restCard').classList.add('hidden');
+  toast('💧 تزودت بالتمر وزمزم — أكمل الرحلة');};
+// double-tap / double-click light shield
+let lastTap=0;
+canvas.addEventListener('pointerdown',()=>{const now=performance.now();
+  if(now-lastTap<320&&V2.keys>0){V2.keys--;V2.shieldT=15;toast('🛡️ درع النور!');syncV2HUD();}
+  lastTap=now;});
+// photo mode + customization + language
+$('btnPhoto').onclick=()=>{renderer.render(scene,camera);
+  const a=document.createElement('a');a.download='makkah-nur-photo.png';
+  a.href=renderer.domElement.toDataURL('image/png');a.click();toast('📸 صورة للذكرى');};
+const CHAR_STYLES=[{n:'رجل',scale:1,robe:0xf8f6f0},{n:'امرأة',scale:.96,robe:0x3a2b4a},{n:'طفل',scale:.68,robe:0x2e9fd8}];
+function applyCharStyle(){const c=CHAR_STYLES[V2.charStyle%3];player.scale.setScalar(c.scale);
+  player.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.geometry.type==='CylinderGeometry'&&o.position.y===0)o.material=o.material.clone(),o.material.color.set(c.robe);});}
+$('btnChar').onclick=()=>{V2.charStyle=(V2.charStyle+1)%3;applyCharStyle();
+  toast('👤 الشخصية: '+CHAR_STYLES[V2.charStyle].n);saveV2();};
+applyCharStyle();
+let langAr=true;
+$('btnLang').onclick=()=>{langAr=!langAr;document.documentElement.lang=langAr?'ar':'en';
+  document.documentElement.dir=langAr?'rtl':'ltr';
+  $('help').textContent=langAr?'✈️ W/S خانق السرعة · A/D ميلان وانعطاف · Space بوست · Shift فرامل · F حر/مسار'
+    :'✈️ W/S throttle · A/D bank & turn · Space boost · Shift brake · F free/path';
+  toast(langAr?'🇸🇦 العربية':'🇬🇧 English');};
+addEventListener('keydown',e=>{if(e.code==='KeyC')$('btnChar').click();
+  if(e.code==='KeyV')$('btnPhoto').click();});
+
+function gddTick(dt){
+  if(resting)return;
+  // energy drain + distance + speed ramp
+  if(S.mode==='path'&&V2.thirstPause<=0)V2.energy-=dt*1.15;
+  V2.thirstPause=Math.max(0,V2.thirstPause-dt);
+  V2.x2T=Math.max(0,V2.x2T-dt);
+  V2.distance+=S.vel.length()*dt/50;
+  if(V2.energy<=0){V2.energy=0;restCard();}
+  $('energyFill').style.width=V2.energy+'%';
+  $('energyNum').textContent=Math.round(V2.energy);
+  $('distNum').textContent=(V2.distance/10).toFixed(1);
+  // food pickup
+  FOODS.forEach(f=>{if(f.taken)return;f.m.rotation.y+=dt*3;
+    f.m.position.y=f.baseY+Math.sin(elapsed*2.8+f.baseY)*3;f.ring.position.copy(f.m.position);
+    f.ring.rotation.x=elapsed*1.6;
+    if(f.m.position.distanceToSquared(S.pos)<30*30){f.taken=true;
+      f.m.visible=f.ring.visible=false;const msg=f.kind.fn();
+      toast(msg);floatNum(f.kind.emoji);addXP(8);syncV2HUD();}});
+  // obstacles move + gentle collision (slow + combo reset, shield protects)
+  OBSTACLES.forEach(o=>{
+    if(o.type==='pigeons'){o.g.position.x=o.base.x+Math.sin(elapsed*.5+o.phase)*70;
+      o.g.position.y=o.base.y+Math.sin(elapsed*2+o.phase)*10;}
+    if(o.type==='dust'){o.g.rotation.y+=dt*3;
+      o.g.position.x=o.base.x+Math.sin(elapsed*.3+o.phase)*46;}
+    if(o.g.position.distanceToSquared(S.pos)<30*30&&V2.shieldT<=0&&!o.hitT){
+      o.hitT=3;S.combo=1;S.vel.multiplyScalar(.35);V2.energy=Math.max(1,V2.energy-4);
+      toast(o.type==='pigeons'?'🕊️ سرب حمام! تمهل':'⚠️ عائق! تمهل بحذر');
+      if(navigator.vibrate)navigator.vibrate(60);}
+    if(o.hitT)o.hitT-=dt;});
+  // tawaf crowd rotates counterclockwise
+  crowd.children.forEach(c=>{if(c.isInstancedMesh)c.rotation.y-=dt*c.userData.speed;});
+}
 
 // ---------- main loop ----------
 const clock=new THREE.Clock();let elapsed=0;
@@ -440,27 +745,35 @@ function animate(){requestAnimationFrame(animate);
   if(S.started&&!S.paused){
     const boost=keys.ShiftLeft&&keys.Space?1.9:1;
     if(S.mode==='path'){
-      S.pathT=(S.pathT+dt*.0075*(keys.KeyW?1.7:keys.KeyS?.45:1))%1;
+      S.pathT=(S.pathT+dt*.0075*(keys.KeyW?1.7:keys.KeyS?.45:1)*(V2.speedT>0?1.55:1)*(0.55+S.throttle)*(1+Math.min(.8,V2.distance/4000)))%1;
       const p=curve.getPointAt(S.pathT),ahead=curve.getPointAt((S.pathT+.012)%1);
-      const lat=(keys.KeyA?34:0)+(keys.KeyD?-34:0);
+      const lat=(keys.KeyA?34:0)+(keys.KeyD?-34:0)-joy.x*44;
       right.subVectors(ahead,p).cross(new THREE.Vector3(0,1,0)).normalize();
       wish.copy(p).addScaledVector(right,lat);
-      wish.y=p.y+(keys.Space?46:0)-(keys.ShiftLeft?40:0)+Math.sin(elapsed*2.2)*3;
+      wish.y=p.y+(keys.Space?46:0)-(keys.ShiftLeft?40:0)-joy.y*52+Math.sin(elapsed*2.2)*3;
       S.vel.lerp(wish.clone().sub(S.pos).multiplyScalar(2.4),1-Math.pow(.0018,dt));
       S.pos.addScaledVector(S.vel,dt);
       const targetYaw=Math.atan2(-(ahead.x-p.x),-(ahead.z-p.z));
       let dy=targetYaw-S.yaw;while(dy>Math.PI)dy-=Math.PI*2;while(dy<-Math.PI)dy+=Math.PI*2;
       if(!drag)S.yaw+=dy*Math.min(1,dt*2.2);
     }else{
+      // airplane-like: W/S throttle, A/D bank+turn, arrows/mouse pitch, Space boost, Shift brake/hover
+      if(keys.KeyW)S.throttle=Math.min(1,S.throttle+dt*.55);
+      if(keys.KeyS)S.throttle=Math.max(0,S.throttle-dt*.7);
+      const bankIn=(keys.KeyA?1:0)-(keys.KeyD?1:0)-joy.x;
+      S.roll=THREE.MathUtils.lerp(S.roll,THREE.MathUtils.clamp(bankIn,-1,1)*.95,1-Math.pow(.005,dt));
+      S.yaw+=S.roll*dt*1.15*(0.4+S.throttle);
+      if(keys.ArrowUp)S.pitch=THREE.MathUtils.clamp(S.pitch+dt*.9,-.85,.75);
+      if(keys.ArrowDown)S.pitch=THREE.MathUtils.clamp(S.pitch-dt*.9,-.85,.75);
+      if(joy.active)S.pitch=THREE.MathUtils.clamp(S.pitch-joy.y*dt*1.1,-.85,.75);
+      S.boost=!!keys.Space;
+      const speed=(26+S.throttle*210)*(S.boost?1.75:1)*(V2.speedT>0?1.4:1)*(keys.ShiftLeft?.22:1);
       fwd.set(-Math.sin(S.yaw)*Math.cos(S.pitch),Math.sin(S.pitch),-Math.cos(S.yaw)*Math.cos(S.pitch));
-      right.set(Math.cos(S.yaw),0,-Math.sin(S.yaw));
-      wish.set(0,0,0);
-      if(keys.KeyW)wish.add(fwd);if(keys.KeyS)wish.sub(fwd);
-      if(keys.KeyA)wish.add(right);if(keys.KeyD)wish.sub(right);
-      if(keys.Space)wish.y+=1;if(keys.ShiftLeft)wish.y-=.85;
-      if(wish.lengthSq()>0)wish.normalize().multiplyScalar(150*boost);
-      S.vel.lerp(wish,1-Math.pow(.02,dt));
+      wish.copy(fwd).multiplyScalar(speed);
+      if(keys.ShiftLeft)wish.y+=14; // hover lift while braking
+      S.vel.lerp(wish,1-Math.pow(.012,dt));
       S.pos.addScaledVector(S.vel,dt);
+      const thr=$('throttle');if(thr&&document.activeElement!==thr)thr.value=Math.round(S.throttle*100);
     }
     // bounds + respectful exclusion: cannot enter Kaaba/Haram interior low
     S.pos.y=THREE.MathUtils.clamp(S.pos.y,26,620);
@@ -473,20 +786,21 @@ function animate(){requestAnimationFrame(animate);
       if(o.m.position.distanceToSquared(S.pos)<26*26){o.taken=true;
         o.m.visible=o.halo.visible=false;
         S.combo=Math.min(9,S.combo+ (S.comboT>0?1:0));S.comboT=4;
-        S.score+=(o.star?120:40)*S.combo;addFaith(o.star?1.6:.7);
+        S.score+=(o.star?120:40)*S.combo*(V2.x2T>0?2:1);addFaith(o.star?1.6:.7);
+        V2.collected++;V2.coins+=o.star?10:3;addXP(o.star?12:5);syncV2HUD();
         if(o.star)toast('⭐ نجمة نور! +'+120*S.combo);}});
     if(S.comboT>0){S.comboT-=dt;if(S.comboT<=0)S.combo=1;}
     // quiet pause near landmark = reflection faith
     if(S.vel.length()<14&&currentInfo){S.stillT+=dt;
       if(S.stillT>3){S.stillT=0;addFaith(1);toast('🤍 لحظة تأمل… +1 إيمان');}}
     else S.stillT=0;
-    updateInfo();
+    updateInfo();v2tick(dt);
   }
   // player visuals: tilt, flames, halo growth
   player.position.copy(S.pos);
   player.rotation.y=S.yaw+Math.PI;
   player.rotation.x=THREE.MathUtils.clamp(S.vel.length()*.0016,0,.42);
-  player.rotation.z=THREE.MathUtils.clamp(-S.vel.dot(right.set(Math.cos(S.yaw),0,-Math.sin(S.yaw)))*.0022,-.5,.5);
+  player.rotation.z=S.mode==='free'?-S.roll:THREE.MathUtils.clamp(-S.vel.dot(right.set(Math.cos(S.yaw),0,-Math.sin(S.yaw)))*.0022,-.5,.5);
   const thrust=S.started? .75+Math.min(1,S.vel.length()/160)*.9+Math.sin(elapsed*31)*.16 : .35;
   flames.forEach((f,i)=>{f.scale.set(1,thrust*(i%2?.8:1),1);});
   jetLight.intensity=40*thrust;
@@ -506,7 +820,7 @@ function animate(){requestAnimationFrame(animate);
     b.w1.rotation.z=flap;b.w2.rotation.z=-flap;});
   // camera chase
   const camBack=new THREE.Vector3(Math.sin(S.yaw)*Math.cos(S.pitch),-Math.sin(S.pitch)+.34,Math.cos(S.yaw)*Math.cos(S.pitch));
-  const camPos=S.pos.clone().addScaledVector(camBack,86);
+  const camPos=S.pos.clone().addScaledVector(camBack,122);
   camPos.y=Math.max(camPos.y,18);
   camera.position.lerp(camPos,S.started?1-Math.pow(.001,dt):1);
   camera.lookAt(S.pos.x,S.pos.y+8,S.pos.z);
@@ -524,8 +838,33 @@ function animate(){requestAnimationFrame(animate);
   renderer.render(scene,camera);
 }
 animate();
+
+// mobile virtual joystick + throttle
+{ const base=$('joyBase'),knob=$('joyKnob'),thr=$('throttle');
+  let joyId=null;
+  function joyMove(e){const r=base.getBoundingClientRect();
+    let dx=(e.clientX-(r.left+r.width/2))/(r.width/2);
+    let dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
+    const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}
+    joy.x=dx;joy.y=dy;joy.active=true;
+    knob.style.transform=`translate(${dx*34}px,${dy*34}px)`;}
+  base.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;
+    base.setPointerCapture(joyId);joyMove(e);});
+  base.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);});
+  const joyEnd=e=>{if(e.pointerId!==joyId)return;joyId=null;joy.x=joy.y=0;joy.active=false;
+    knob.style.transform='translate(0,0)';};
+  base.addEventListener('pointerup',joyEnd);base.addEventListener('pointercancel',joyEnd);
+  thr.addEventListener('input',()=>S.throttle=thr.value/100);
+  const hold=(id,code)=>{const el=$(id);
+    el.addEventListener('pointerdown',e=>{e.preventDefault();keys[code]=true;});
+    ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>keys[code]=false));};
+  hold('btnBoost','Space');hold('btnBrake','ShiftLeft');
+  $('btnMode').onclick=toggleMode;$('btnTime').onclick=cycleTime;
+  $('btnStory').onclick=()=>showChapter(Math.min(V2.chapter,CHAPTERS.length-1));
+}
+
 // test hooks (verification)
-window.__game={S,LANDMARKS,orbs,toggleMode,cycleTime,addFaith,
+window.__game={S,LANDMARKS,orbs,chests,V2,CHAPTERS,MISSIONS,toggleMode,cycleTime,addFaith,openChest,showChapter,
   start:()=>document.getElementById('startBtn').click(),
   collectNear:()=>{const o=orbs.find(o=>!o.taken);S.pos.copy(o.m.position);return true;}};
 // screenshot/demo params: ?auto=1&faith=70&time=2&view=mina
@@ -534,8 +873,34 @@ window.__game={S,LANDMARKS,orbs,toggleMode,cycleTime,addFaith,
    if(q.has('faith'))S.faith=+q.get('faith');
    const t=+(q.get('time')||0);for(let i=0;i<t;i++)cycleTime();
    const v=q.get('view');
-   if(v==='haram'){S.mode='free';S.pos.set(-40,175,430);S.yaw=.06;S.pitch=-.18;}
-   if(v==='mina'){S.mode='free';S.pos.set(760,150,560);S.yaw=2.2;}
-   if(v==='arafat'){S.mode='free';S.pos.set(1750,170,980);S.yaw=2.6;}
-   if(v==='nour'){S.mode='free';S.pos.set(470,190,-380);S.yaw=-2.3;}
-   camera.position.set(S.pos.x+Math.sin(S.yaw)*86,S.pos.y+30,S.pos.z+Math.cos(S.yaw)*86);}}
+   if(v==='haram'){S.mode='free';S.pos.set(-320,210,560);S.yaw=-.5;S.pitch=-.18;}
+   if(v==='clock'){S.mode='free';S.pos.set(-260,300,760);S.yaw=-.35;S.pitch=-.05;}
+   if(v==='mina'){S.mode='free';S.pos.set(620,160,330);S.yaw=2.2;}
+   if(v==='arafat'){S.mode='free';S.pos.set(1320,180,1050);S.yaw=2.6;}
+   if(v==='nour'){S.mode='free';S.pos.set(380,200,-430);S.yaw=-2.3;}
+   camera.position.set(S.pos.x+Math.sin(S.yaw)*122,S.pos.y+42,S.pos.z+Math.cos(S.yaw)*122);document.getElementById('storyCard').classList.add('hidden');storyShown=V2.chapter;}}
+
+// automated verification: ?test=1 writes results into DOM
+if(new URLSearchParams(location.search).has('test')){
+  const out=[];const T=(n,c)=>out.push(n+':'+(c?'PASS':'FAIL'));
+  try{
+    window.__game.start();
+    T('landmarks18',LANDMARKS.length===18);
+    const bearing=L=>((Math.atan2(L.x,-L.z)*180/Math.PI)+360)%360;
+    const byId=id=>LANDMARKS.find(l=>l.id===id);
+    T('clock-south',Math.abs(bearing(byId('clock'))-177)<8);
+    T('thawr-sse',Math.abs(bearing(byId('thawr'))-153)<8);
+    T('nour-ne',Math.abs(bearing(byId('nour'))-43)<8);
+    T('mina-east',Math.abs(bearing(byId('mina'))-92)<8);
+    T('taneem-nnw',Math.abs(bearing(byId('taneem'))-332)<8);
+    T('chests14',chests.length===14);
+    const before=V2.chestsOpened;openChest(chests[0]);T('chest-open',V2.chestsOpened===before+1);
+    T('story5',CHAPTERS.length===5);T('missions3',MISSIONS.length===3);
+    S.mode='free';S.throttle=.8;keys.KeyA=true;
+    T('flight-state',typeof S.throttle==='number'&&'roll' in S);
+    T('joystick-dom',!!document.getElementById('joyBase')&&!!document.getElementById('throttle'));
+    T('save',!!localStorage.getItem(SAVE_KEY));T('foods42',FOODS.length===42);T('obstacles',OBSTACLES.length>=15);T('energy',typeof V2.energy==='number');
+  }catch(e){out.push('ERROR:'+e.message);}
+  const d=document.createElement('div');d.id='testResults';d.textContent=out.join(' ');
+  document.body.appendChild(d);document.title='TEST '+out.join(' ');
+}
