@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>رحلة النور — مكة بالجيت باك</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="topbar">
+    <div class="pill" id="faithPill">🤍 نور الإيمان <div id="faithBar"><div id="faithFill"></div></div><span id="faithNum">0</span></div>
+    <div class="pill">⭐ <span id="score">0</span> &nbsp;🔥 كومبو <span id="combo">x1</span></div>
+    <div class="pill" id="modePill">🛤️ وضع المسار</div>
+    <div class="pill">🧭 <span id="compass">شمال</span> · <span id="speed">0</span> كم/س · ارتفاع <span id="alt">0</span>م</div>
+  </div>
+  <canvas id="minimap" width="180" height="180"></canvas>
+  <div id="quest"></div>
+  <div id="infoCard" class="hidden"><h2 id="infoTitle"></h2><p id="infoBody"></p><div id="infoDist"></div></div>
+  <div id="toast" class="hidden"></div>
+  <div id="help">WASD طيران · Space صعود · Shift هبوط · اسحب بالماوس للتوجيه · <b>F</b> حر/مسار · <b>T</b> نهار/غروب/ليل · <b>P</b> إيقاف</div>
+  <div id="touch">
+    <div class="tcol"><button data-k="KeyW">⬆</button><button data-k="KeyS">⬇</button></div>
+    <div class="tcol"><button data-k="KeyA">➡</button><button data-k="KeyD">⬅</button></div>
+    <div class="tcol"><button data-k="Space">🚀</button><button data-k="ShiftLeft">⬇️</button></div>
+    <div class="tcol"><button id="tMode">🛤️/🕊️</button><button id="tTime">🌅</button></div>
+  </div>
+  <div id="start">
+    <h1>🕋 رحلة النور</h1>
+    <p>طِر بالجيت باك فوق مكة المكرمة، اجمع كرات النور على المسار،<br>واخرج منه متى شئت للسياحة الدينية بين المعالم.<br>هالتك البيضاء تكبر كل ما زاد نور إيمانك 🤍</p>
+    <button id="startBtn">ابدأ الرحلة 🚀</button>
+    <p class="small">طيران حول المعالم ومشاهدة من الخارج احترامًا لقدسيتها · الخريطة مضغوطة للعب والاتجاهات طبق الواقع</p>
+  </div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
