@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>رحلة النور — مكة بالجيت باك</title>
 <link rel="stylesheet" href="style.css">
+<script>window.addEventListener('error',e=>{const d=document.createElement('div');d.id='jsError';d.textContent='JSERROR: '+e.message+' @'+e.lineno;document.body&&document.body.appendChild(d);});</script>
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
 </head>
 <body>
@@ -15,21 +16,37 @@
     <div class="pill">⭐ <span id="score">0</span> &nbsp;🔥 كومبو <span id="combo">x1</span></div>
     <div class="pill" id="modePill">🛤️ وضع المسار</div>
     <div class="pill">🧭 <span id="compass">شمال</span> · <span id="speed">0</span> كم/س · ارتفاع <span id="alt">0</span>م</div>
+    <div class="pill">🪙 <span id="coins">0</span> · 🗝️ <span id="keys">0</span></div>
+    <div class="pill">⬆️ مستوى <span id="levelNum">1</span><div id="xpBar"><div id="xpFill"></div></div></div>
+    <div class="pill" id="chapterPill">📖 الفصل 1/5</div>
+    <div class="pill">⚡ طاقة <div id="energyBar"><div id="energyFill"></div></div><span id="energyNum">80</span></div>
+    <div class="pill">📏 <span id="distNum">0</span> كم</div>
   </div>
   <canvas id="minimap" width="180" height="180"></canvas>
   <div id="quest"></div>
+  <div id="missions"></div>
+  <div id="restCard" class="hidden"><h2>🌴 استراحة لطيفة</h2><p>نفدت طاقتك. اجلس، كُل تمرًا واشرب من زمزم، ثم أكمل رحلة النور.</p><button id="restBtn">تزود وأكمل 💧</button></div>
+  <div id="storyCard" class="hidden"><h2 id="storyTitle"></h2><p id="storyBody"></p><div id="storyGoal"></div><button id="storyBtn">يلا بينا 🚀</button></div>
   <div id="infoCard" class="hidden"><h2 id="infoTitle"></h2><p id="infoBody"></p><div id="infoDist"></div></div>
   <div id="toast" class="hidden"></div>
-  <div id="help">WASD طيران · Space صعود · Shift هبوط · اسحب بالماوس للتوجيه · <b>F</b> حر/مسار · <b>T</b> نهار/غروب/ليل · <b>P</b> إيقاف</div>
+  <div id="help">✈️ W/S خانق السرعة · A/D ميلان وانعطاف · الأسهم/الماوس رفع وخفض · Space بوست · Shift فرامل/تحويم · <b>F</b> حر/مسار · <b>T</b> زمن · <b>P</b> إيقاف</div>
   <div id="touch">
-    <div class="tcol"><button data-k="KeyW">⬆</button><button data-k="KeyS">⬇</button></div>
-    <div class="tcol"><button data-k="KeyA">➡</button><button data-k="KeyD">⬅</button></div>
-    <div class="tcol"><button data-k="Space">🚀</button><button data-k="ShiftLeft">⬇️</button></div>
-    <div class="tcol"><button id="tMode">🛤️/🕊️</button><button id="tTime">🌅</button></div>
+    <div id="joyBase"><div id="joyKnob"></div></div>
+    <div id="mobileBtns">
+      <button id="btnBoost">🚀<small>بوست</small></button>
+      <button id="btnBrake">🛑<small>فرامل</small></button>
+      <button id="btnMode">🛤️<small>مسار/حر</small></button>
+      <button id="btnTime">🌅<small>الزمن</small></button>
+      <button id="btnStory">📖<small>القصة</small></button>
+      <button id="btnPhoto">📸<small>تصوير</small></button>
+      <button id="btnChar">👤<small>شخصية</small></button>
+      <button id="btnLang">🌐<small>EN/ع</small></button>
+    </div>
+    <div id="thrWrap"><label>السرعة</label><input id="throttle" type="range" min="0" max="100" value="45"></div>
   </div>
   <div id="start">
     <h1>🕋 رحلة النور</h1>
-    <p>طِر بالجيت باك فوق مكة المكرمة، اجمع كرات النور على المسار،<br>واخرج منه متى شئت للسياحة الدينية بين المعالم.<br>هالتك البيضاء تكبر كل ما زاد نور إيمانك 🤍</p>
+    <p>قصة مرشد النور: طِر بالجيت باك فوق مكة المكرمة، اجمع كرات النور وافتح صناديق الكنز،<br>واخرج من المسار متى شئت للسياحة الدينية بين 17 معلمًا ومزارًا.<br>هالتك البيضاء تكبر كل ما زاد نور إيمانك 🤍</p>
     <button id="startBtn">ابدأ الرحلة 🚀</button>
     <p class="small">طيران حول المعالم ومشاهدة من الخارج احترامًا لقدسيتها · الخريطة مضغوطة للعب والاتجاهات طبق الواقع</p>
   </div>
